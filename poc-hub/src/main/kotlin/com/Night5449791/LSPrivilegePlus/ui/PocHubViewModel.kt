@@ -135,12 +135,23 @@ class PocHubViewModel(app: Application) : AndroidViewModel(app) {
                 s.copy(results = s.results + ("${poc.cve}/${preset.key}" to result))
             }
             if (ok && preset.writesManagerFiles) {
-                state.value.root?.selected?.packageName?.let { pkg ->
+                val pkg = state.value.root?.selected?.packageName
+                if (pkg == null) {
+                    append("[hub] auto-launch skipped: no selected manager")
+                } else {
                     val ctx = getApplication<Application>()
-                    ctx.packageManager.getLaunchIntentForPackage(pkg)
+                    val intent = ctx.packageManager.getLaunchIntentForPackage(pkg)
                         ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        ?.let { runCatching { ctx.startActivity(it) } }
+                    if (intent == null) {
+                        append("[hub] auto-launch failed: no launch intent for $pkg")
+                    } else {
+                        append("[hub] launching $pkg")
+                        runCatching { ctx.startActivity(intent) }
+                            .onFailure { append("[hub] auto-launch error: ${it.message}") }
+                    }
                 }
+            } else {
+                append("[hub] auto-launch skipped: ok=$ok writesManagerFiles=${preset.writesManagerFiles}")
             }
         }.onFailure { append("[hub] ${it.message}") }
         _state.update { it.copy(runningId = null, runningPreset = null) }
