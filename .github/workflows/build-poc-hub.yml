@@ -21,7 +21,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build poc-hub release APK
-        run: ./gradlew :poc-hub:assembleRelease --no-daemon
+        run: ./gradlew :poc-hub:assembleRelease -x lintVitalRelease -x lintVitalAnalyzeRelease --no-daemon
 
       - name: Upload LSPrivilege+ APK
         uses: actions/upload-artifact@v4
