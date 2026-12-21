@@ -64,11 +64,11 @@ android {
         }
     }
     defaultConfig {
-        applicationId = "org.lsposed.lsprivilege"
+        applicationId = "org.lsposed.lsprivilege.nova"
         minSdk = 31
         targetSdk = 37
         versionCode = gitVersionCode
-        versionName = appVersionName
+        versionName = "$appVersionName-nova"
     }
     androidResources {
         localeFilters += listOf("en", "zh", "pt", "es", "ar")
