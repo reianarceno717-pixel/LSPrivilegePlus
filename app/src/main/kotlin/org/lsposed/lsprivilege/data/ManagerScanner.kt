@@ -14,6 +14,8 @@ object ManagerScanner {
         "me.weishu.kernelsu",
         "com.sukisu.ultra.pr",
         "com.sukisu.ultra",
+        "com.sukisu.nova.pr",
+        "com.sukisu.nova",
         "com.resukisu.resukisu",
         "org.bakasu.bakasu",
         "com.kowx712.supermanager",
