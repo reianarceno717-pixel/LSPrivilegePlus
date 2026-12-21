@@ -19,7 +19,7 @@ object PocCatalog {
                     timeoutMs = 180_000,
                 ),
             ),
-            finishMarker = "ROOT_SHELL_OK",
+            finishMarker = "[ksu] late-load rc=0",
             note = "Fake mode intentionally parks; a full reboot is the only clean cleanup. Run once per boot.",
         ),
     )

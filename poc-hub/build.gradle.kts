@@ -20,7 +20,7 @@ android {
         minSdk = 31
         targetSdk = 37
         // Match upstream LSPrivilege 1.2 (git rev-list --count HEAD = 604).
-        versionCode = 613
+        versionCode = 614
         versionName = "1.3.1-nova"
     }
     buildFeatures {

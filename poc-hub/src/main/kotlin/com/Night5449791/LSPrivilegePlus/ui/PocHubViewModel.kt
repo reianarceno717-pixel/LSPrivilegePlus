@@ -122,9 +122,34 @@ class PocHubViewModel(app: Application) : AndroidViewModel(app) {
             val argv = mutableListOf("${ShellPaths.BIN_DIR}/$binaryName")
             argv += preset.args
             val env = preset.env + mapOf("TMPDIR" to ShellPaths.WORK_DIR)
-            val code = runner.run(argv, env, timeoutMs = preset.timeoutMs, onLog = ::append)
-            val ok = poc.finishMarker?.let { marker ->
-                state.value.logs.any { it.contains(marker) }
+            val launchTriggered = java.util.concurrent.atomic.AtomicBoolean(false)
+            fun tryLaunchManager() {
+                if (!preset.writesManagerFiles || !launchTriggered.compareAndSet(false, true)) return
+                val pkg = state.value.root?.selected?.packageName
+                if (pkg == null) {
+                    append("[hub] auto-launch skipped: no selected manager")
+                    return
+                }
+                val ctx = getApplication<Application>()
+                val intent = ctx.packageManager.getLaunchIntentForPackage(pkg)
+                    ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (intent == null) {
+                    append("[hub] auto-launch failed: no launch intent for $pkg")
+                    return
+                }
+                append("[hub] launching $pkg")
+                runCatching { ctx.startActivity(intent) }
+                    .onFailure { append("[hub] auto-launch error: ${it.message}") }
+            }
+            val marker = poc.finishMarker
+            val code = runner.run(argv, env, timeoutMs = preset.timeoutMs) { line ->
+                append(line)
+                if (marker != null && line.contains(marker)) {
+                    tryLaunchManager()
+                }
+            }
+            val ok = marker?.let { m ->
+                state.value.logs.any { it.contains(m) }
             } ?: (code == 0)
             val result = when {
                 ok -> "OK"
@@ -135,22 +160,8 @@ class PocHubViewModel(app: Application) : AndroidViewModel(app) {
                 s.copy(results = s.results + ("${poc.cve}/${preset.key}" to result))
             }
             if (ok && preset.writesManagerFiles) {
-                val pkg = state.value.root?.selected?.packageName
-                if (pkg == null) {
-                    append("[hub] auto-launch skipped: no selected manager")
-                } else {
-                    val ctx = getApplication<Application>()
-                    val intent = ctx.packageManager.getLaunchIntentForPackage(pkg)
-                        ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    if (intent == null) {
-                        append("[hub] auto-launch failed: no launch intent for $pkg")
-                    } else {
-                        append("[hub] launching $pkg")
-                        runCatching { ctx.startActivity(intent) }
-                            .onFailure { append("[hub] auto-launch error: ${it.message}") }
-                    }
-                }
-            } else {
+                tryLaunchManager()
+            } else if (!launchTriggered.get()) {
                 append("[hub] auto-launch skipped: ok=$ok writesManagerFiles=${preset.writesManagerFiles}")
             }
         }.onFailure { append("[hub] ${it.message}") }
