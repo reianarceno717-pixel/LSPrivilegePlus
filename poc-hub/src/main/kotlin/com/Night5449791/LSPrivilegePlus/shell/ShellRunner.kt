@@ -146,6 +146,25 @@ class ShellRunner(private val context: Context) {
         candidates += provider.daemonFallbacks
         val found = candidates.firstOrNull { executable(it) }
         if (found != null) return found to ""
+        if (provider.supportsKsudLateLoad) {
+            val scanDirs = linkedSetOf<String>()
+            if (!nativeDir.isNullOrBlank()) scanDirs += nativeDir
+            for (apk in apks) {
+                val base = apk.substringBeforeLast('/')
+                scanDirs += "$base/lib/arm64"
+                scanDirs += "$base/lib/arm64-v8a"
+            }
+            for (dir in scanDirs) {
+                val obfuscated = sh(
+                    "for f in \$(ls -S '$dir'/*.so 2>/dev/null); do " +
+                        "case \"\${f##*/}\" in libadbroot.so|libkptools.so) continue;; esac; " +
+                        "test -x \"\$f\" || continue; " +
+                        "if \"\$f\" --help 2>&1 | grep -qiE 'late-load|ksud|sukisu|kernelsu'; then " +
+                        "echo \"\$f\"; break; fi; done"
+                ).lineSequence().firstOrNull()?.trim().orEmpty()
+                if (obfuscated.isNotBlank()) return obfuscated to ""
+            }
+        }
         val base = apks.firstOrNull()?.substringBeforeLast('/').orEmpty()
         val lsLib = if (base.isNotBlank()) sh("ls -la '$base/lib/'* 2>&1").trim() else "(no pm path)"
         val diag = buildString {
