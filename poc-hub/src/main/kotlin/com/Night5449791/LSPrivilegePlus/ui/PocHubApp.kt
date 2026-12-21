@@ -109,13 +109,14 @@ fun PocHubApp(
             )
         },
     ) { padding ->
+        val listState = rememberLazyListState()
         LazyColumn(
+            state = listState,
             modifier = Modifier
-                .scrollEndHaptic()
-                .overScrollVertical()
-                .scrollEndHaptic()
                 .fillMaxHeight()
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
+                .overScrollVertical()
+                .scrollEndHaptic()
                 .imePadding(),
             contentPadding = pageContentPadding(padding),
             verticalArrangement = Arrangement.spacedBy(12.dp),
