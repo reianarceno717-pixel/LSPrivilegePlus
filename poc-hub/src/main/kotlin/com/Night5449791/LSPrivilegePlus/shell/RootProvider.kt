@@ -64,6 +64,7 @@ data class RootManagerCandidate(
     val provider: RootProvider,
     val packageName: String,
     val daemonPath: String?,
+    val debugInfo: String = "",
 )
 
 data class RootProbe(

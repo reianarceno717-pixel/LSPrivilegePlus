@@ -107,8 +107,11 @@ class PocHubViewModel(app: Application) : AndroidViewModel(app) {
             if (preset.writesManagerFiles) {
                 val manager = state.value.root?.selected
                     ?: error("No supported root manager detected")
-                require(manager.daemonPath != null) {
-                    "No daemon binary found for ${manager.packageName}"
+                if (manager.daemonPath == null) {
+                    if (manager.debugInfo.isNotBlank()) {
+                        manager.debugInfo.lineSequence().forEach { append("[diag] $it") }
+                    }
+                    error("No daemon binary found for ${manager.packageName}")
                 }
                 runner.stageManager(manager)
                 if (!manager.provider.supportsKsudLateLoad) {
