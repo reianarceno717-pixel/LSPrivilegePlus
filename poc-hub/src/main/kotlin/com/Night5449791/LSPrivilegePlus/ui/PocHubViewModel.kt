@@ -1,6 +1,7 @@
 package com.Night5449791.LSPrivilegePlus.ui
 
 import android.app.Application
+import android.content.Intent
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -132,6 +133,14 @@ class PocHubViewModel(app: Application) : AndroidViewModel(app) {
             }
             _state.update { s ->
                 s.copy(results = s.results + ("${poc.cve}/${preset.key}" to result))
+            }
+            if (ok && preset.writesManagerFiles) {
+                state.value.root?.selected?.packageName?.let { pkg ->
+                    val ctx = getApplication<Application>()
+                    ctx.packageManager.getLaunchIntentForPackage(pkg)
+                        ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        ?.let { runCatching { ctx.startActivity(it) } }
+                }
             }
         }.onFailure { append("[hub] ${it.message}") }
         _state.update { it.copy(runningId = null, runningPreset = null) }
