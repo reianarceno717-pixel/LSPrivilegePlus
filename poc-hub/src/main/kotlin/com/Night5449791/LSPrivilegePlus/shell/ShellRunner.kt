@@ -101,7 +101,8 @@ class ShellRunner(private val context: Context) {
         for (provider in RootProvider.entries) {
             for (packageName in provider.packages) {
                 if (packageName !in installed) continue
-                candidates += RootManagerCandidate(provider, packageName, resolveDaemon(provider, packageName))
+                val resolved = resolveDaemon(provider, packageName)
+                candidates += RootManagerCandidate(provider, packageName, resolved.first, resolved.second)
             }
             // A hidden manager can still expose its daemon at a well-known path.
             if (candidates.none { it.provider == provider }) {
@@ -119,14 +120,14 @@ class ShellRunner(private val context: Context) {
         RootProbe(candidates, selected, ksuDir, staged)
     }
 
-    private suspend fun resolveDaemon(provider: RootProvider, packageName: String): String? {
+    private suspend fun resolveDaemon(provider: RootProvider, packageName: String): Pair<String?, String> {
         val candidates = linkedSetOf<String>()
-        runCatching {
-            val nativeDir = context.packageManager.getApplicationInfo(packageName, 0).nativeLibraryDir
-            if (!nativeDir.isNullOrBlank()) {
-                for (lib in provider.daemonLibs) {
-                    candidates += "$nativeDir/$lib"
-                }
+        val nativeDir = runCatching {
+            context.packageManager.getApplicationInfo(packageName, 0).nativeLibraryDir
+        }.getOrNull()
+        if (!nativeDir.isNullOrBlank()) {
+            for (lib in provider.daemonLibs) {
+                candidates += "$nativeDir/$lib"
             }
         }
         val apks = sh("pm path '$packageName' | sed 's/^package://'")
@@ -143,7 +144,17 @@ class ShellRunner(private val context: Context) {
             }
         }
         candidates += provider.daemonFallbacks
-        return candidates.firstOrNull { executable(it) }
+        val found = candidates.firstOrNull { executable(it) }
+        if (found != null) return found to ""
+        val base = apks.firstOrNull()?.substringBeforeLast('/').orEmpty()
+        val lsLib = if (base.isNotBlank()) sh("ls -la '$base/lib/'* 2>&1").trim() else "(no pm path)"
+        val diag = buildString {
+            appendLine("nativeLibraryDir=${nativeDir ?: "(null)"}")
+            appendLine("pm_path=${if (apks.isEmpty()) "(empty)" else apks.joinToString(",")}")
+            appendLine("tried=${candidates.joinToString(",")}")
+            appendLine("ls_lib=$lsLib")
+        }.trim()
+        return null to diag
     }
 
     private suspend fun executable(path: String): Boolean =
