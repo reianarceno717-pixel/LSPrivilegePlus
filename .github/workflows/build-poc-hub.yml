@@ -20,12 +20,12 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build poc-hub debug APK
-        run: ./gradlew :poc-hub:assembleDebug --no-daemon
+      - name: Build poc-hub release APK
+        run: ./gradlew :poc-hub:assembleRelease --no-daemon
 
       - name: Upload LSPrivilege+ APK
         uses: actions/upload-artifact@v4
         with:
-          name: LSPrivilegePlus-nova-debug.apk
-          path: build/poc-hub/outputs/apk/debug/poc-hub-debug.apk
+          name: LSPrivilegePlus-nova-release.apk
+          path: build/poc-hub/outputs/apk/release/poc-hub-release.apk
           if-no-files-found: error

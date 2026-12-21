@@ -20,7 +20,7 @@ android {
         minSdk = 31
         targetSdk = 37
         // Match upstream LSPrivilege 1.2 (git rev-list --count HEAD = 604).
-        versionCode = 608
+        versionCode = 609
         versionName = "1.3.1-nova"
     }
     buildFeatures {
@@ -47,7 +47,11 @@ android {
     buildTypes {
         getByName("release") {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = if (providers.environmentVariable("LSPLUS_KEYSTORE").orNull != null) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }
