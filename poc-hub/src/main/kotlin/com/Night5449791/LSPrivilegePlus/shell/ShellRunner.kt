@@ -120,12 +120,29 @@ class ShellRunner(private val context: Context) {
     }
 
     private suspend fun resolveDaemon(provider: RootProvider, packageName: String): String? {
-        val apk = sh("pm path '$packageName' | sed 's/^package://'")
-            .lineSequence().firstOrNull().orEmpty().trim()
-        val base = apk.substringBeforeLast('/')
-        val candidates = provider.daemonLibs.flatMap { lib ->
-            listOf("$base/lib/arm64/$lib", "$base/lib/arm64-v8a/$lib", "$base/lib/$lib")
-        } + provider.daemonFallbacks
+        val candidates = linkedSetOf<String>()
+        runCatching {
+            val nativeDir = context.packageManager.getApplicationInfo(packageName, 0).nativeLibraryDir
+            if (!nativeDir.isNullOrBlank()) {
+                for (lib in provider.daemonLibs) {
+                    candidates += "$nativeDir/$lib"
+                }
+            }
+        }
+        val apks = sh("pm path '$packageName' | sed 's/^package://'")
+            .lineSequence()
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+            .toList()
+        for (apk in apks) {
+            val base = apk.substringBeforeLast('/')
+            for (lib in provider.daemonLibs) {
+                candidates += "$base/lib/arm64/$lib"
+                candidates += "$base/lib/arm64-v8a/$lib"
+                candidates += "$base/lib/$lib"
+            }
+        }
+        candidates += provider.daemonFallbacks
         return candidates.firstOrNull { executable(it) }
     }
 
