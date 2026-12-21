@@ -16,12 +16,12 @@ android {
         }
     }
     defaultConfig {
-        applicationId = "com.Night5449791.LSPrivilegePlus"
+        applicationId = "com.Night5449791.LSPrivilegePlus.nova"
         minSdk = 31
         targetSdk = 37
         // Match upstream LSPrivilege 1.2 (git rev-list --count HEAD = 604).
         versionCode = 606
-        versionName = "1.3.2"
+        versionName = "1.3.2-nova"
     }
     buildFeatures {
         compose = true

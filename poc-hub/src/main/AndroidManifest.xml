@@ -10,6 +10,8 @@
         <package android:name="me.weishu.kernelsu.pr" />
         <package android:name="com.sukisu.ultra" />
         <package android:name="com.sukisu.ultra.pr" />
+        <package android:name="com.sukisu.nova" />
+        <package android:name="com.sukisu.nova.pr" />
         <package android:name="com.resukisu.resukisu" />
         <package android:name="com.rifsxd.ksunext" />
         <package android:name="me.bmax.apatch" />

@@ -1,0 +1,31 @@
+name: Build LSPrivilege+ (poc-hub)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-poc-hub:
+    name: Build LSPrivilege+ APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          java-version: 21
+          distribution: zulu
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build poc-hub debug APK
+        run: ./gradlew :poc-hub:assembleDebug --no-daemon
+
+      - name: Upload LSPrivilege+ APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: LSPrivilegePlus-nova-debug.apk
+          path: build/poc-hub/outputs/apk/debug/poc-hub-debug.apk
+          if-no-files-found: error
